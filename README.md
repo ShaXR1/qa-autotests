@@ -14,9 +14,10 @@ qa-autotests/
 ├── README.md
 └── tests/
     ├── __init__.py
-    ├── conftest.py       # общие фикстуры: base_url и HTTP-сессия
-    ├── test_posts.py     # тесты для ресурса /posts
-    └── test_comments.py  # тесты для комментариев /posts/{id}/comments
+    ├── conftest.py           # общие фикстуры: base_url и HTTP-сессия
+    ├── test_posts.py         # тесты для ресурса /posts
+    ├── test_comments.py      # тесты для комментариев /posts/{id}/comments
+    └── test_posts_params.py  # параметризованные тесты для /posts/{id}
 ```
 
 ## Установка
@@ -90,6 +91,29 @@ pytest tests/test_posts.py::test_get_nonexistent_post_returns_404
 
 Первые три теста используют общую фикстуру `post_1_comments`: запрос к
 `/posts/1/comments` выполняется один раз, а каждый тест проверяет свою часть ответа.
+
+### `tests/test_posts_params.py`
+
+| Тест | Что проверяет |
+|------|---------------|
+| `test_get_existing_post_returns_same_id` | Для каждого id из набора **1, 2, 3, 4, 5** запрос `GET /posts/{id}` отвечает статусом **200**, а поле `id` в ответе совпадает с запрошенным. |
+| `test_get_invalid_post_id_returns_404` | Для каждого id из набора **0, -1, abc** запрос `GET /posts/{id}` отвечает статусом **404**: таких постов нет, а `abc` вообще не число. |
+
+#### Что такое параметризация
+
+Параметризация позволяет запустить один и тот же тест с разными входными данными,
+не копируя его код. Набор значений задаётся декоратором `@pytest.mark.parametrize`:
+
+```python
+@pytest.mark.parametrize("post_id", [1, 2, 3, 4, 5])
+def test_get_existing_post_returns_same_id(session, base_url, post_id):
+    ...
+```
+
+pytest запустит эту функцию 5 раз, каждый раз передавая в аргумент `post_id`
+следующее значение из списка. Каждый запуск считается отдельным тестом со своим именем,
+например `test_get_existing_post_returns_same_id[3]`. Если упадёт только случай с `3`,
+остальные всё равно выполнятся, и в отчёте будет видно, какое именно значение не прошло.
 
 ## Фикстуры (`tests/conftest.py`)
 
