@@ -14,8 +14,9 @@ qa-autotests/
 ├── README.md
 └── tests/
     ├── __init__.py
-    ├── conftest.py     # общие фикстуры: base_url и HTTP-сессия
-    └── test_posts.py   # тесты для ресурса /posts
+    ├── conftest.py       # общие фикстуры: base_url и HTTP-сессия
+    ├── test_posts.py     # тесты для ресурса /posts
+    └── test_comments.py  # тесты для комментариев /posts/{id}/comments
 ```
 
 ## Установка
@@ -69,7 +70,7 @@ pytest tests/test_posts.py::test_get_nonexistent_post_returns_404
 
 ## Что делает каждый тест
 
-Все тесты лежат в `tests/test_posts.py`.
+### `tests/test_posts.py`
 
 | Тест | Что проверяет |
 |------|---------------|
@@ -77,6 +78,18 @@ pytest tests/test_posts.py::test_get_nonexistent_post_returns_404
 | `test_get_single_post_has_expected_fields` | `GET /posts/1` отвечает **200**, в ответе есть поля `userId`, `id`, `title`, `body` нужных типов, и `id` равен 1. |
 | `test_get_nonexistent_post_returns_404` | `GET /posts/999999` (такого поста нет) отвечает статусом **404**. Это негативный тест. |
 | `test_create_post_returns_201` | `POST /posts` с JSON-телом отвечает **201** и возвращает отправленные данные и `id` нового поста. JSONPlaceholder ничего не сохраняет на самом деле: он только имитирует создание. |
+
+### `tests/test_comments.py`
+
+| Тест | Что проверяет |
+|------|---------------|
+| `test_get_post_comments_returns_200` | `GET /posts/1/comments` отвечает статусом **200**, а в теле приходит непустой список комментариев. |
+| `test_post_comments_belong_to_post` | У каждого комментария из этого списка поле `postId` равно **1**, то есть все комментарии относятся к запрошенному посту. |
+| `test_post_comments_have_valid_email` | У каждого комментария поле `email` содержит `@`, а после `@` есть точка (например, `name@domain.com`). |
+| `test_get_comments_of_nonexistent_post_returns_empty_list` | `GET /posts/999999/comments` для несуществующего поста отвечает статусом **200** и пустым списком `[]`. Обратите внимание: это не 404, так API ведёт себя для вложенных ресурсов. |
+
+Первые три теста используют общую фикстуру `post_1_comments`: запрос к
+`/posts/1/comments` выполняется один раз, а каждый тест проверяет свою часть ответа.
 
 ## Фикстуры (`tests/conftest.py`)
 
